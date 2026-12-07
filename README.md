@@ -10,12 +10,46 @@ configuration, and persistent data.
 The first runtime is PHP 8.3.37 FPM on Debian 13. The source includes the
 extension build, production PHP and FPM settings, and a runtime verifier.
 
-Publish tested runtime releases to GitHub Container Registry (GHCR). Give each
-release a versioned tag, such as
-`ghcr.io/OWNER/php-runtime:8.3.37-r1`, and record its manifest digest.
-Applications build from the approved digest. A moving tag like `8.3` can help
-people find the release line. Versioned tags and digests give teams a specific
-release to test, promote, and roll back to.
+The [PHP runtime workflow](.github/workflows/php-runtime.yml) runs for pull
+requests targeting `main`, pushes to `main`, and pushed release tags matching
+`php-runtime-v*`. It builds the Linux AMD64 image from `php-runtime/Dockerfile`,
+compares the installed PHP version with the workflow's expected patch version,
+checks the FPM configuration, and streams `php-runtime/verify.php` into the
+built container to check required extensions and runtime settings.
+
+### Release and pull
+
+Publish from a reviewed commit on `main` with a tag in the form
+`php-runtime-vMAJOR.MINOR.PATCH`. For the first release, run:
+
+```sh
+git switch main
+git pull --ff-only origin main
+git tag -a php-runtime-v1.0.0 -m "Release PHP runtime v1.0.0"
+git push origin refs/tags/php-runtime-v1.0.0
+```
+
+The publishing job runs only after validation succeeds on a release tag. It
+publishes the same image that validation tested and authenticates with the
+workflow's built-in `GITHUB_TOKEN`. A tag such as `php-runtime-v1.0.0` publishes
+two tags on `ghcr.io/mbathadavid/php-runtime`:
+
+- `8.3.37-v1.0.0`
+- `sha-<first 12 characters of the commit SHA>`
+
+The workflow publishes version and commit tags only. It checks both tags before
+pushing and refuses to overwrite an existing tag. Release from a new commit
+with a new release tag, and record the published manifest digest for deployments
+and rollback. New GHCR packages are private by default.
+
+From a Docker client authenticated to GHCR with package read access, run:
+
+```sh
+docker pull ghcr.io/mbathadavid/php-runtime:8.3.37-v1.0.0
+```
+
+Applications should pin the resulting manifest digest for reproducible builds
+and rollbacks.
 
 ## Compose deployments and HTTPS
 
@@ -32,10 +66,9 @@ their application networks.
 
 ## Production approvals
 
-The planned release workflow builds and validates an image in GitHub Actions,
-then publishes the tested artifact to GHCR. A separate production deployment
-job deploys an explicit digest after a designated reviewer approves it in the
-protected GitHub Actions environment. Record the deployed digest and retain the
+Runtime publication and production deployment are separate. A future production
+deployment job will deploy an explicit digest after a designated reviewer
+approves it in a protected GitHub Actions environment. Record the deployed digest and retain the
 previous one for rollback. Confirm that the chosen GitHub plan and repository
 visibility support required environment reviewers before enabling the workflow.
 
@@ -50,9 +83,9 @@ docker run --rm php-runtime:8.3.37-local php-fpm -t
 docker run --rm -i php-runtime:8.3.37-local php < php-runtime/verify.php
 ```
 
-The [copied runtime README](php-runtime/README.md) documents runtime settings,
-extended checks, and release versioning. Use the paths above when running its
-commands from this repository.
+The [runtime README](php-runtime/README.md) documents runtime settings and
+extended checks. Use the paths and GHCR release procedure in this README for
+the standalone repository.
 
 ## Repository layout
 

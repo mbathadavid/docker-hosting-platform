@@ -1,0 +1,6 @@
+# Include only the inputs copied by the standalone runtime build.
+**
+!Dockerfile
+!php.ini
+!php-fpm.conf
+!www.conf

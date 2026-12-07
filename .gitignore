@@ -1,0 +1,18 @@
+# Local environment files and deployment secrets
+.env
+.env.*
+!.env.example
+secrets/
+*.key
+*.pem
+*.p12
+*.pfx
+
+# Local runtime data and backups
+/data/
+/backups/
+*.log
+
+# Workstation files
+.DS_Store
+Thumbs.db
